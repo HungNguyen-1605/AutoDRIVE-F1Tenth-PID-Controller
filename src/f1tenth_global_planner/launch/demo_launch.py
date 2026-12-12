@@ -41,7 +41,7 @@ def _default_waypoints_dir():
 
 def generate_launch_description():
     pkg_share = get_package_share_directory('f1tenth_global_planner')
-    map_yaml_path = os.path.join(pkg_share, 'maps', 'F1tenth_Map_walled.yaml')
+    map_yaml_path = os.path.join(pkg_share, 'maps', 'Track2_walled.yaml')
 
     default_csv = os.path.join(_default_waypoints_dir(), 'smoothed_path.csv')
 
