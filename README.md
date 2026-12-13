@@ -325,7 +325,9 @@ python3 scripts/shift_path.py waypoints/track2_smoothed.csv waypoints/smoothed_p
 
 `start:end:offset` — offset in metres, **positive = left** in the driving direction.
 
-**[ADD IMAGE] ORIGINAL VS SHIFTED PATH IN THE NARROW SECTION AND THE S-CURVE**
+![Original vs shifted path in the narrow section and the S-curve](docs/media/track2_path_shift.png)
+
+*Dashed grey: planner output (`track2_smoothed.csv`). Blue: final shifted path (`smoothed_path.csv`). In the narrow section the minimum wall clearance grows from 0.34 m to 0.45 m.*
 
 ### 5. Controller (`pid_controller_node`)
 
@@ -359,7 +361,7 @@ Every row is a real run; the logs are in [`logs/`](logs/).
 | 8 | `curvature_gain 0.7` | 47.5 s, very smooth | High gain was pinning speed to the minimum |
 | 9 | `min_speed 0.95`, S-curve shifted | **38.8 s best, 10 laps** ✅ | Corner speed is the main lap-time lever |
 
-**[ADD IMAGE] LAP TIME PER TUNING STEP (BAR CHART)**
+![Lap time per tuning step](docs/media/tuning_lap_times.png)
 
 ---
 
