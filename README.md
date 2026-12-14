@@ -276,7 +276,7 @@ delete `~/autodrive_ws/build/autodrive_f1tenth` and `~/autodrive_ws/install/auto
 
 
 ## Most important: 
-[Downloading Simulation including Track2 map](https://drive.google.com/file/d/1QX_q5GzS8syLY7k82pmlw-9jwkeQ-Osg/view?usp=sharing) and extract it in Downloads folder in order to run below commands correctly
+[Downloading Simulation including Track2 map](https://youtu.be/Xj5lUhft28Q) and extract it in Downloads folder in order to run below commands correctly
 
 ## ▶️ Run: 10 autonomous laps
 
