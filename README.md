@@ -15,13 +15,20 @@ The car follows a pre-planned racing path with a **Pure Pursuit** steering contr
 
 ## 🎥 Demo
 
-**[ADD VIDEO] 10 CONSECUTIVE LAPS ON TRACK 2 WITHOUT COLLISION (FULL RUN + TERMINAL WITH LAP TIMES)**
+**[10 CONSECUTIVE LAPS ON TRACK 2 WITHOUT COLLISION (FULL RUN + TERMINAL WITH LAP TIMES](https://youtu.be/XzDlDl-6O2I)**
 
-**[ADD VIDEO] FASTEST LAP ON TRACK 2 — 38.8 S**
+**AUTODRIVE SIMULATOR — TRACK 2 OVERVIEW WITH THE CAR AT THE SPAWN POSITION**
 
-**[ADD IMAGE] AUTODRIVE SIMULATOR — TRACK 2 OVERVIEW WITH THE CAR AT THE SPAWN POSITION**
+<img width="1853" height="1007" alt="image" src="https://github.com/user-attachments/assets/c45d406a-dd24-4dc2-ba15-bae89f38eb36" />
 
-**[ADD IMAGE] TRACK 2 MAP (SLAM) WITH THE PLANNED PATH OVERLAID (RAW DIJKSTRA VS SMOOTHED VS FINAL SHIFTED PATH)**
+
+**TRACK 2 MAP (SLAM) WITH THE PLANNED PATH OVERLAID (RAW DIJKSTRA VS SMOOTHED PCHIP)**
+
+<img width="509" height="842" alt="path_overlay" src="https://github.com/user-attachments/assets/6f5bab72-3cf4-4015-915d-87855e5aa279" />
+
+
+
+
 
 ---
 
@@ -375,7 +382,7 @@ Every row is a real run; the logs are in [`logs/`](logs/).
 
 ## 🗺️ Using your own track or path
 
-1. Map the track with SLAM Toolbox and save it (`.yaml` + `.pgm`).
+1. Map the track with SLAM Toolbox and save it (`.yaml` + `.pgm`) [Video Instruction](https://youtu.be/Q9O1vOh01fw) and [how to edit map correctly](https://youtu.be/yDjIk3wOqu0)
 2. Copy the map into `src/f1tenth_global_planner/maps/` and set `map_yaml_path`, `start_x/y` and
    `goal_x/y` in `src/f1tenth_global_planner/launch/demo_launch.py`
    (`python3 scripts/pick_start_goal.py <map.yaml> --radius 0.20` helps you click them).
