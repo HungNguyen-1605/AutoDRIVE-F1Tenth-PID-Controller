@@ -122,6 +122,7 @@ All values below are in [`src/f1tenth_pid_controller/config/pid_params.yaml`](sr
 │   ├── track2_smoothed.csv        # Planner output before shifting
 │   └── smoothed_path_author.csv   # Path of the original repo (default map)
 └── src/
+    ├── autodrive_ros2/autodrive_f1tenth/  # ROS 2 bridge to the simulator (Socket.IO on port 4567)
     ├── f1tenth_global_planner/    # ROS 2 package – mapping, Dijkstra, PCHIP smoothing, TF broadcaster
     │   ├── launch/demo_launch.py  # Uses the Track 2 map
     │   └── maps/Track2_walled.{yaml,pgm}
@@ -138,12 +139,12 @@ All values below are in [`src/f1tenth_pid_controller/config/pid_params.yaml`](sr
 | OS | Ubuntu 22.04 |
 | ROS 2 | Humble (`ros-humble-desktop`) |
 | Simulator | AutoDRIVE Simulator **Track 2** build (`Track2_F1Tenth.x86_64`) |
-| ROS 2 bridge | `autodrive_f1tenth` from the [AutoDRIVE devkit](https://github.com/Tinker-Twins/AutoDRIVE), built in `~/autodrive_ws` |
-| Python | `numpy`, `scipy`, `matplotlib`, `pillow`, `pyyaml` |
+| ROS 2 bridge | `autodrive_f1tenth`, **included in this repo** (`src/autodrive_ros2/autodrive_f1tenth`) |
+| Python | System Python 3.10 (`/usr/bin/python3`), **no virtual environment** |
+| Socket.IO | `python-socketio==4.2.0`, `python-engineio==3.13.0` (exact versions) |
 
-> If you have never set up AutoDRIVE before, first follow the official AutoDRIVE F1TENTH
-> instructions until you can drive the car with `teleop_keyboard`. This repository assumes the
-> workspace is `~/autodrive_ws` and the bridge package `autodrive_f1tenth` already builds.
+> This repository assumes the workspace is `~/autodrive_ws` and this repository is cloned to
+> `~/f1tenth_pid_controller`.
 
 ---
 
@@ -155,12 +156,17 @@ All values below are in [`src/f1tenth_pid_controller/config/pid_params.yaml`](sr
 sudo apt update
 
 sudo apt install -y \
+  python3-pip \
   ros-humble-nav2-map-server \
   ros-humble-nav2-lifecycle-manager \
   ros-humble-slam-toolbox \
   ros-humble-rviz2 \
   ros-humble-tf2-ros \
   ros-humble-tf2-geometry-msgs \
+  ros-humble-tf-transformations \
+  ros-humble-cv-bridge \
+  python3-transforms3d \
+  python3-opencv \
   python3-numpy \
   python3-scipy \
   python3-matplotlib \
@@ -168,85 +174,103 @@ sudo apt install -y \
   python3-yaml
 ```
 
-**Python dependencies**
+### 2. Python dependencies of the bridge
 
 > ⚠️ **The Socket.IO versions must be pinned.** The AutoDRIVE simulator speaks the old
 > Socket.IO / Engine.IO v3 protocol. With the latest `python-socketio` (5.x) the simulator shows
 > "connected" but the bridge silently rejects it: no data arrives, `/ips` is never published and
 > the car does not move. Use exactly `python-socketio==4.2.0` and `python-engineio==3.13.0`.
 
+> ℹ️ **No virtual environment.** ROS 2 Humble runs every Python node with the system interpreter
+> `/usr/bin/python3`, so the packages must be installed for that interpreter (`--user` puts them in
+> `~/.local`, which it reads). Packages installed only inside a venv are **not** seen by
+> `ros2 launch` / `ros2 run`. If you followed an older guide that used a venv, run `deactivate`
+> first and remove any `source <venv>/bin/activate` line from `~/.bashrc`.
+
 ```bash
-python3 -m pip uninstall -y python-socketio python-engineio
-python3 -m pip install --user \
+deactivate 2>/dev/null; true
+```
+
+```bash
+/usr/bin/python3 -m pip uninstall -y python-socketio python-engineio
+```
+
+```bash
+/usr/bin/python3 -m pip install --user \
   gevent \
   gevent-websocket \
   python-socketio==4.2.0 \
-  python-engineio==3.13.0
+  python-engineio==3.13.0 \
+  attrdict3
 ```
 
-**Verify Python dependencies**
+(`attrdict3` replaces `attrdict`, which the bridge imports but which no longer works on Python 3.10.)
+
+**Verify**
 
 ```bash
-python3 -c "import socketio, engineio, geventwebsocket; print('socketio', socketio.__version__, '| engineio', engineio.__version__)"
+/usr/bin/python3 -c "import socketio, engineio, geventwebsocket, attrdict, cv_bridge, tf_transformations; print('socketio', socketio.__version__, '| engineio', engineio.__version__)"
 ```
 
 Expected: `socketio 4.2.0 | engineio 3.13.0`.
 
-When the bridge (T2 below) is connected to the simulator, its terminal prints `Connected!` followed by
-`UNITY DATA KEYS: [...]` lines. If nothing is printed, check these versions first.
-
-### 2. Clone **into `~/f1tenth_pid_controller`**
+### 3. Clone **into `~/f1tenth_pid_controller`**
 
 > ⚠️ Keep the folder name `f1tenth_pid_controller`. The launch files look for the waypoints in
 > `~/f1tenth_pid_controller/waypoints/` — a different folder name means the controller cannot
 > find the path.
 
 ```bash
-mkdir -p ~/autodrive_ws
-cd ~/autodrive_ws
-git clone https://github.com/HungNguyen-1605/AutoDRIVE-F1Tenth-PID-Controller
-
-cd ~
-git clone https://github.com/HungNguyen-1605/AutoDRIVE-F1Tenth-PID-Controller.git f1tenth_pid_controller
+git clone https://github.com/HungNguyen-1605/AutoDRIVE-F1Tenth-PID-Controller.git ~/f1tenth_pid_controller
 ```
 
-### 3. Link the two packages into your AutoDRIVE workspace
+### 4. Link the packages into the workspace and build
 
 ```bash
+mkdir -p ~/autodrive_ws/src
 cd ~/autodrive_ws/src
-ln -s ~/f1tenth_pid_controller/src/f1tenth_global_planner f1tenth_global_planner
-ln -s ~/f1tenth_pid_controller/src/f1tenth_pid_controller f1tenth_pid_controller
+ln -sfn ~/f1tenth_pid_controller/src/autodrive_ros2/autodrive_f1tenth autodrive_f1tenth
+ln -sfn ~/f1tenth_pid_controller/src/f1tenth_global_planner f1tenth_global_planner
+ln -sfn ~/f1tenth_pid_controller/src/f1tenth_pid_controller f1tenth_pid_controller
 ```
 
-> ⚠️ If `~/autodrive_ws/src` already contains **another** package called `f1tenth_global_planner`,
+> ⚠️ If `~/autodrive_ws/src` already contains **another** copy of `autodrive_f1tenth` or
+> `f1tenth_global_planner` (for example the whole `autodrive_ros2` folder from the AutoDRIVE devkit),
 > colcon refuses to build ("Duplicate package names"). Disable the old one with
 > `touch ~/autodrive_ws/src/<old_folder>/COLCON_IGNORE`.
-
-### 4. Build
 
 ```bash
 cd ~/autodrive_ws
 source /opt/ros/humble/setup.bash
-colcon build --symlink-install --packages-select f1tenth_global_planner f1tenth_pid_controller
+colcon build --symlink-install --packages-select autodrive_f1tenth f1tenth_global_planner f1tenth_pid_controller
 source install/setup.bash
-echo "source ~/autodrive_ws/install/setup.bash" >> ~/.bashrc
+grep -qxF "source ~/autodrive_ws/install/setup.bash" ~/.bashrc || echo "source ~/autodrive_ws/install/setup.bash" >> ~/.bashrc
 ```
 
 ### 5. Check
 
 ```bash
+ros2 pkg executables autodrive_f1tenth
 ros2 pkg executables f1tenth_global_planner
 ros2 pkg executables f1tenth_pid_controller
+head -1 ~/autodrive_ws/install/autodrive_f1tenth/lib/autodrive_f1tenth/autodrive_incoming_bridge
 ```
 
 Expected:
 
 ```text
+autodrive_f1tenth autodrive_incoming_bridge
+autodrive_f1tenth autodrive_outgoing_bridge
+autodrive_f1tenth teleop_keyboard
 f1tenth_global_planner global_planner_node
 f1tenth_global_planner path_smoother_node
 f1tenth_global_planner sim_tf_broadcaster_node
 f1tenth_pid_controller pid_controller_node
+#!/usr/bin/python3
 ```
+
+The last line must be `#!/usr/bin/python3`. If it points into a venv, run `deactivate`,
+delete `~/autodrive_ws/build/autodrive_f1tenth` and `~/autodrive_ws/install/autodrive_f1tenth`, and build again.
 
 ---
 
@@ -267,25 +291,18 @@ cd ~/Downloads/AutoDRIVE_Linux && ./Track2_F1Tenth.x86_64
 > #1 cause of crashes.
 
 **T2 — ROS 2 bridge**
+
 ```bash
-cd ~/autodrive_ws
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install --packages-select autodrive_f1tenth
-source install/setup.bash
-
-ros2 launch autodrive_f1tenth simulator_bringup_rviz.launch.py
-```
-
-> You can close the RViz window that opens; it is not needed for driving.
-Or you can run Rviz without window:
-```bash
-cd ~/autodrive_ws
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install --packages-select autodrive_f1tenth
-source install/setup.bash
-
+cd ~/autodrive_ws && source install/setup.bash
 ros2 launch autodrive_f1tenth simulator_bringup_headless.launch.py
 ```
+
+(`simulator_bringup_rviz.launch.py` does the same and also opens RViz; RViz is not needed for driving.)
+
+This terminal keeps running and does not return to the prompt — that is normal, the bridge waits
+for the simulator. As soon as the simulator connects it prints `Connected!`, then one
+`UNITY DATA KEYS: [...]` line per message. **If it prints nothing after the simulator says
+"connected", the Socket.IO versions are wrong — see step 2 of the installation.**
 
 **T3 — Vehicle TF** (`map → f1tenth_1`, built from `/ips` + `/imu`)
 
@@ -487,6 +504,8 @@ Every row is a real run; the logs are in [`logs/`](logs/).
 | `Could NOT load the trajectory` | Wrong path or 3-column CSV | Check the path in the log and the 4-column format |
 | `No transform map -> f1tenth_1` | T3 not running / bridge not publishing | Start `sim_tf_broadcaster_node`, check `ros2 topic hz /autodrive/f1tenth_1/ips` |
 | `Stale TF ... stopping for safety` repeatedly | Simulator lagging or frozen | Low Quality mode, close RViz and heavy apps |
+| Simulator shows "connected" but T2 prints nothing, `/ips` has no data | `python-socketio` 5.x installed | Install `python-socketio==4.2.0 python-engineio==3.13.0` (installation step 2) and restart T2 |
+| `ModuleNotFoundError` (e.g. `socketio`, `gevent`) in T2 | Packages installed only inside a venv | Install them for `/usr/bin/python3` (installation step 2), no venv |
 | Car does not move | Autonomous mode off | Press **Autonomous** in the simulator |
 | `Address already in use: 4567` | Old bridge still running | `sudo fuser -k 4567/tcp` |
 | YAML edit has no effect | The node reads the copy in `install/` | `colcon build --packages-select f1tenth_pid_controller` or use `params_file:=` |
