@@ -224,11 +224,16 @@ cd ~/Downloads/AutoDRIVE_Linux && ./Track2_F1Tenth.x86_64
 **T2 — ROS 2 bridge**
 
 ```bash
-sudo fuser -k 4567/tcp 2>/dev/null
+cd ~/autodrive_ws && source install/setup.bash
 ros2 launch autodrive_f1tenth simulator_bringup_rviz.launch.py
 ```
 
 > You can close the RViz window that opens; it is not needed for driving.
+Or you can run Rviz without window:
+```bash
+cd ~/autodrive_ws && source install/setup.bash
+ros2 launch autodrive_f1tenth simulator_bringup_headless.launch.py
+```
 
 **T3 — Vehicle TF** (`map → f1tenth_1`, built from `/ips` + `/imu`)
 
