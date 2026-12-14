@@ -24,8 +24,9 @@ pid_controller_node:
     # ---------------- Steering law: Pure Pursuit ----------------
     use_pure_pursuit: true
     wheelbase_m: 0.33
-    # Raised from 0.7: with the pose arriving at ~1.4Hz, a short lookahead
-    # made the car aim at a point it had already passed -> oversteer.
+    # 1.7 m (original repo: 1.3). With the pose arriving at ~1.4 Hz a short
+    # lookahead made the car aim at a point it had already passed -> oversteer.
+    # 1.7 m is stable at Track 2 speeds; 1.8 m cut corners at the S-curve.
     min_lookahead_m: 1.7
     lookahead_speed_gain: 1.0
 
@@ -42,8 +43,9 @@ pid_controller_node:
     # dist/dt between two consecutive poses: with irregular /ips and ~2cm of
     # position noise, the previous method gave a +-31% band with the car at
     # constant speed, and that noise switched the throttle on and off
-    # (jerky motion). With 1.5s the band drops to +-14%.
-    # Raise to 2.0 if it still looks noisy; lower it if it reacts too slowly.
+    # (jerky motion). A 1.5 s window drops the band to +-14%; 1.0 s (final
+    # Track 2 value) reacts faster and was still smooth with kp_speed 0.06.
+    # Raise it if v_est looks noisy; lower it if it reacts too slowly.
     speed_window_sec: 1.0
 
     # ---------------- Circuit closing ----------------
@@ -86,38 +88,40 @@ pid_controller_node:
     speed_epsilon: 1.2
 
     # ---------------- Speed profile ----------------
-    # Conservative configuration for Test 1 (10 laps without collision).
-    # For Test 2 (fast lap) raise base_speed in 0.2 m/s steps and
-    # check in the log that v_est follows the actual speed.
+    # Final Track 2 configuration (10 laps, 0 collisions, best lap 38.8 s).
+    # v_target = clip(base_speed / (1 + curvature_gain * kappa_ahead),
+    #                 min_speed, base_speed)
+    # Target speed on straights (original repo: 1.1).
     base_speed: 1.5
-    # Raised from 0.40: at that speed the feedforward was only 0.064, so
-    # low that any negative PID correction drove it to 0.000 and the
-    # car sat in neutral (it probably did not even overcome static
-    # friction). Hence the go-and-stop cycle. With 0.70 the ff rises
-    # to 0.112, leaving room to correct without cutting the thrust.
+    # Target speed in the tightest corners (original repo: 0.80). Track 2 is
+    # ~80 % curves, so this is the main lap-time lever. Raised in 0.05 steps
+    # until max |e_y| approached ~0.35 m; 0.95 is the fastest stable value.
     min_speed: 0.95
-    # With 6.0 and the actual curvatures of the circuit (0.4-1.5 over almost the
-    # whole layout) v_target came out at 0.18-0.31 and ALWAYS saturated against
-    # min_speed: the whole lap ran at the minimum (74 s, average 0.39 m/s).
-    # With 3.0 the target speed varies usefully again between
-    # straights and curves.
+    # 0.5 (original repo: 3.0). Track 2 curvatures are 0.4-1.5 1/m over almost
+    # the whole layout: with 3.0-4.5 v_target saturated at min_speed for the
+    # whole lap (47-55 s laps). With 0.5 it varies usefully between straights
+    # and curves.
     curvature_gain: 0.5
     lookahead_curvature_pts: 10
     speed_lookahead_m: 2.5
 
     # ---------------- Throttle: feedforward + PID ----------------
-    # How much throttle is needed per desired m/s. The previous 0.23
-    # came from measuring throttle=1.0 -> 4.3 m/s with the broken estimator, and was
-    # inflated: with clean telemetry thr~0.22 sustains ~1.4 m/s on a straight
-    # (~0.157). With 0.23 the car ran ~50% too fast on straights and arrived
-    # over-accelerated at the next curve -> weaving.
+    # throttle = throttle_feedforward_per_mps * v_target + PID(v_target - v_est)
+    # Feedforward 0.05 (original repo: 0.16) was measured on Track 2 as
+    # thr / v_est on a steady section: the Track 2 build is ~3x more
+    # throttle-sensitive, and the original value reached 2 m/s and crashed in
+    # the first corner (0.065 was still too fast on the straights).
     throttle_feedforward_per_mps: 0.05
+    # Soft P-only speed loop. A higher kp_speed made the throttle jump between
+    # 0 and max (stop-and-go, 99 s lap); ki_speed > 0 wound up at launch.
     kp_speed: 0.06
     ki_speed: 0.0
     kd_speed: 0.0
     # SAFETY CEILING: even if the speed estimate fails, the car
-    # cannot run away beyond ~1.9 m/s.
+    # cannot run away beyond ~1.7-2 m/s.
     max_throttle: 0.10
+    # > 0 keeps momentum and removes the "stop -> full throttle -> coast -> stop"
+    # cycle (the car has no active braking, it slows down by lifting off).
     min_throttle: 0.035
     max_throttle_rate: 0.5
 
