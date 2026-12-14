@@ -447,7 +447,23 @@ Every row is a real run; the logs are in [`logs/`](logs/).
 
 ## 🗺️ Using your own track or path
 
-1. Map the track with SLAM Toolbox and save it (`.yaml` + `.pgm`) [Video Instruction](https://youtu.be/Q9O1vOh01fw) and [how to edit map correctly](https://youtu.be/yDjIk3wOqu0)
+1. Map the track with SLAM Toolbox and save it (`.yaml` + `.pgm`).
+   Follow the step-by-step tutorial
+   **[Generating a 2D Map of the F1TENTH in AutoDRIVE Using SLAM Toolbox](https://github.com/nabihandres/AUTODRIVE/blob/main/Tutorial%203%3A%20Simultaneous%20Localization%20and%20Maping.md)**
+   ([nabihandres/AUTODRIVE](https://github.com/nabihandres/AUTODRIVE)), plus the
+   [video instruction](https://youtu.be/Q9O1vOh01fw) and [how to edit the map correctly](https://youtu.be/yDjIk3wOqu0).
+   Differences when you use it with this repository:
+   - **Skip `source venv/bin/activate`** — this repository runs everything with the system Python
+     (see installation step 2).
+   - **Skip the "copy and configure the parameters" section** — the configured file is already
+     here: `src/config/mapper_params_online_async.yaml` (`odom_frame: map`, `map_frame: slam_map`,
+     `base_frame: f1tenth_1`, `scan_topic: /autodrive/f1tenth_1/lidar`, `mode: mapping`). Launch with
+     ```bash
+     ros2 launch slam_toolbox online_async_launch.py \
+       slam_params_file:=$HOME/f1tenth_pid_controller/src/config/mapper_params_online_async.yaml \
+       use_sim_time:=true
+     ```
+   - Start the **Track 2** simulator (`./Track2_F1Tenth.x86_64`) instead of `AutoDRIVE Simulator.x86_64`.
 2. Copy the map into `src/f1tenth_global_planner/maps/` and set `map_yaml_path`, `start_x/y` and
    `goal_x/y` in `src/f1tenth_global_planner/launch/demo_launch.py`
    (`python3 scripts/pick_start_goal.py <map.yaml> --radius 0.20` helps you click them).
@@ -529,4 +545,5 @@ Every row is a real run; the logs are in [`logs/`](logs/).
 - Original planner + controller: **Shirley Andrea** —
   [shirleyesquibel53/f1tenth_pid_controller](https://github.com/shirleyesquibel53/f1tenth_pid_controller)
 - Simulator: [AutoDRIVE Ecosystem](https://github.com/Tinker-Twins/AutoDRIVE)
+- SLAM mapping tutorial: [nabihandres/AUTODRIVE](https://github.com/nabihandres/AUTODRIVE)
 - Track 2 port, path post-processing, re-tuning and documentation: **Hung Nguyen** ([@HungNguyen-1605](https://github.com/HungNguyen-1605))
