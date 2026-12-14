@@ -238,8 +238,9 @@ cd ~/Downloads/AutoDRIVE_Linux && ./Track2_F1Tenth.x86_64
 ```bash
 cd ~/autodrive_ws
 source /opt/ros/humble/setup.bash
-colcon build --symlink-install --packages-select autodrive_f1tenth
+source venv/bin/activate
 source install/setup.bash
+
 ros2 launch autodrive_f1tenth simulator_bringup_rviz.launch.py
 ```
 
@@ -248,8 +249,9 @@ Or you can run Rviz without window:
 ```bash
 cd ~/autodrive_ws
 source /opt/ros/humble/setup.bash
-colcon build --symlink-install --packages-select autodrive_f1tenth
+source venv/bin/activate
 source install/setup.bash
+
 ros2 launch autodrive_f1tenth simulator_bringup_headless.launch.py
 ```
 
