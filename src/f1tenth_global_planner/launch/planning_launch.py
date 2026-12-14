@@ -6,7 +6,7 @@ from launch_ros.actions import Node
 
 def generate_launch_description():
     pkg_share = get_package_share_directory('f1tenth_global_planner')
-    map_yaml_path = os.path.join(pkg_share, 'maps', 'F1tenth_Map_walled.yaml')
+    map_yaml_path = os.path.join(pkg_share, 'maps', 'Track2_walled.yaml')
     rviz_config_path = os.path.join(pkg_share, 'rviz', 'planning.rviz')
 
     map_server_node = Node(
@@ -34,10 +34,10 @@ def generate_launch_description():
         name='global_planner_node',
         output='screen',
         parameters=[{
-            'start_x': 0.792,
-            'start_y': 3.535,
-            'goal_x': 0.600,
-            'goal_y': 4.701,
+            'start_x': 0.105,
+            'start_y': -8.145,
+            'goal_x': 0.855,
+            'goal_y': -8.145,
             'robot_radius': 0.20,
             'use_rviz_goals': True,
         }]

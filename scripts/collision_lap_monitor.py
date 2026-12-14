@@ -10,10 +10,10 @@ used by the planner (same loading logic as pick_start_goal.py).
 
 Usage:
     python3 scripts/collision_lap_monitor.py \
-        --map-yaml src/f1tenth_global_planner/maps/F1tenth_Map_walled.yaml \
-        --path-csv ~/f1tenth_waypoints/smoothed_path.csv \
+        --map-yaml src/f1tenth_global_planner/maps/Track2_walled.yaml \
+        --path-csv waypoints/smoothed_path.csv \
         --collision-radius 0.14 --warn-radius 0.24 \
-        --duration 45 --log-csv ~/f1tenth_waypoints/tuning_log.csv \
+        --duration 45 --log-csv logs/tuning_log.csv \
         --pid-log /path/to/pid.log --tag "kp_steer=1.0"
 """
 import argparse

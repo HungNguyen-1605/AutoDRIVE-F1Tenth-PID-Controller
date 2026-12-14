@@ -101,7 +101,7 @@ All values below are in [`src/f1tenth_pid_controller/config/pid_params.yaml`](sr
 | **Re-tuned throttle model** (feedforward 0.16 → 0.05) | The Track 2 build accelerates much harder; the original values made the car reach 2 m/s and crash in the first corner |
 | `min_throttle` > 0 and soft speed PID | Removes a "stop → full throttle → coast → stop" oscillation |
 | Curvature-based speed profile re-scaled | With the original gain the target speed was clipped to the minimum on the whole lap |
-| Logs of every tuning step | Full traceability of how each parameter was chosen |
+| Tuning journey documented step by step (see below) | Shows how each parameter was chosen |
 
 ---
 
@@ -110,14 +110,16 @@ All values below are in [`src/f1tenth_pid_controller/config/pid_params.yaml`](sr
 ```text
 .
 ├── README.md
-├── logs/                          # Controller logs (lap times) of the tuning runs and the final run
+├── logs/                          # Controller log (lap times) of the final 10-lap run
 │   └── run_10laps_final.txt
 ├── scripts/
 │   ├── shift_path.py              # NEW: shift path segments away from walls
 │   ├── pick_start_goal.py         # Click start/goal on the inflated map
 │   ├── plot_waypoints.py          # Plot map + waypoints to a PNG
 │   ├── visualize_map.py           # Map with world-coordinate grid
-│   └── collision_lap_monitor.py   # Independent lap / collision monitor
+│   ├── collision_lap_monitor.py   # Independent lap / collision monitor
+│   ├── plot_path_shift.py         # Figure: planner path vs shifted path + wall clearance
+│   └── plot_tuning_lap_times.py   # Figure: lap time per tuning step
 ├── waypoints/
 │   ├── smoothed_path.csv          # FINAL Track 2 path used by the controller (default)
 │   ├── track2_smoothed.csv        # Planner output before shifting
@@ -377,8 +379,9 @@ The virtual wall only exists in the image, not in the simulator.
 - Obstacles are **inflated** by the robot radius (`robot_radius = 0.20 m`).
 - The grid becomes an 8-connected graph searched with **Dijkstra**.
 - A **lane-centering penalty** `5.0 / (distance_to_wall + 0.1)` keeps the path away from walls.
-- `start` is the spawn pose of the car in Track 2 (≈ `x = -0.29, y = -8.22`, heading ≈ 180°) and `goal`
-  is just on the other side of the virtual wall. Both are set in `demo_launch.py`.
+- `start` is `(x = 0.105, y = -8.145)`, on the start/finish line of Track 2,
+  and `goal` is `(x = 0.855, y = -8.145)`, just on the other side of the virtual wall. Both are set in
+  `demo_launch.py`; the first waypoint of `smoothed_path.csv` is the start point.
 
 ### 3. Smoothing — Douglas–Peucker + PCHIP (`path_smoother_node`)
 
@@ -412,7 +415,7 @@ python3 scripts/shift_path.py waypoints/track2_smoothed.csv waypoints/smoothed_p
 
 ![Original vs shifted path in the narrow section and the S-curve](docs/media/track2_path_shift.png)
 
-*Dashed grey: planner output (`track2_smoothed.csv`). Blue: final shifted path (`smoothed_path.csv`). In the narrow section the minimum wall clearance grows from 0.34 m to 0.45 m.*
+*Dashed grey: planner output (`track2_smoothed.csv`). Blue: final shifted path (`smoothed_path.csv`). In the narrow section (idx 125–155) the minimum wall clearance grows from 0.35 m to 0.47 m (distance from each waypoint to the nearest occupied cell of `track2.pgm`). Figure generated with `scripts/plot_path_shift.py`.*
 
 ### 5. Controller (`pid_controller_node`)
 
@@ -431,7 +434,7 @@ python3 scripts/shift_path.py waypoints/track2_smoothed.csv waypoints/smoothed_p
 
 ## 🛠️ Tuning journey (Track 2)
 
-Every row is a real run; the logs are in [`logs/`](logs/).
+Every row is a real run. Only the log of the final run (step 9) is kept in [`logs/`](logs/).
 
 | Step | Key change | Result | Lesson |
 |---|---|---|---|

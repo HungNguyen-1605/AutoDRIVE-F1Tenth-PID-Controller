@@ -4,7 +4,7 @@ Visually pick start and goal by clicking on the ALREADY INFLATED map
 and checks that both points are in free space.
 
 Usage:
-    python3 pick_start_goal.py maps/F1tenth_Map_walled.yaml --radius 0.20
+    python3 pick_start_goal.py src/f1tenth_global_planner/maps/Track2_walled.yaml --radius 0.20
 
 On-screen instructions:
     1. Click ONCE for the START (marked in green)

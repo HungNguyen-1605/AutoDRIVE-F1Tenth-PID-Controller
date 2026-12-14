@@ -6,7 +6,7 @@ from launch_ros.actions import Node
 
 def generate_launch_description():
     pkg_share = get_package_share_directory('f1tenth_global_planner')
-    map_yaml_path = os.path.join(pkg_share, 'maps', 'F1tenth_Map.yaml')
+    map_yaml_path = os.path.join(pkg_share, 'maps', 'track2.yaml')
 
     map_server_node = Node(
         package='nav2_map_server',
