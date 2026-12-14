@@ -269,6 +269,8 @@ After the run (`Ctrl+C` in T4):
 ```bash
 grep "Lap" $(ls -t ~/pid_log_*.txt | head -1)
 ```
+### [Instruction Video](https://youtu.be/J2skkmJEfh0) 
+
 
 ### Live tuning while the car is driving
 
