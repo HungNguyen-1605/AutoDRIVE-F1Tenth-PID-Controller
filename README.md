@@ -170,17 +170,30 @@ sudo apt install -y \
 
 **Python dependencies**
 
+> ⚠️ **The Socket.IO versions must be pinned.** The AutoDRIVE simulator speaks the old
+> Socket.IO / Engine.IO v3 protocol. With the latest `python-socketio` (5.x) the simulator shows
+> "connected" but the bridge silently rejects it: no data arrives, `/ips` is never published and
+> the car does not move. Use exactly `python-socketio==4.2.0` and `python-engineio==3.13.0`.
+
 ```bash
+python3 -m pip uninstall -y python-socketio python-engineio
 python3 -m pip install --user \
+  gevent \
   gevent-websocket \
-  python-socketio
+  python-socketio==4.2.0 \
+  python-engineio==3.13.0
 ```
 
 **Verify Python dependencies**
 
 ```bash
-python3 -c "import socketio, geventwebsocket; print('All Python dependencies OK')"
+python3 -c "import socketio, engineio, geventwebsocket; print('socketio', socketio.__version__, '| engineio', engineio.__version__)"
 ```
+
+Expected: `socketio 4.2.0 | engineio 3.13.0`.
+
+When the bridge (T2 below) is connected to the simulator, its terminal prints `Connected!` followed by
+`UNITY DATA KEYS: [...]` lines. If nothing is printed, check these versions first.
 
 ### 2. Clone **into `~/f1tenth_pid_controller`**
 
