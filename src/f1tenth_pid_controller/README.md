@@ -1,0 +1,448 @@
+# F1TENTH Autonomous Racing on AutoDRIVE **Track 2** — Dijkstra + PCHIP + Pure Pursuit / PID
+
+Autonomous lap-racing for the **F1TENTH** car in the **AutoDRIVE Simulator (Track 2)** using **ROS 2 Humble**.
+
+The car follows a pre-planned racing path with a **Pure Pursuit** steering controller and a **feedforward + PID** speed controller, and completes **10 consecutive laps without a single collision at ~39 s per lap**.
+
+> This project is built on top of the excellent
+> [shirleyesquibel53/f1tenth_pid_controller](https://github.com/shirleyesquibel53/f1tenth_pid_controller)
+> (Dijkstra planner + PCHIP smoothing + trajectory-tracking controller). The original was tuned
+> for the default AutoDRIVE map. This repository **ports it to Track 2**, fixes the problems that
+> appear on a tighter, curvier track, and documents a step-by-step tuning process that anyone can
+> reproduce. All credit for the original architecture goes to the original author.
+
+---
+
+## 🎥 Demo
+
+**[ADD VIDEO] 10 CONSECUTIVE LAPS ON TRACK 2 WITHOUT COLLISION (FULL RUN + TERMINAL WITH LAP TIMES)**
+
+**[ADD VIDEO] FASTEST LAP ON TRACK 2 — 38.8 S**
+
+**[ADD IMAGE] AUTODRIVE SIMULATOR — TRACK 2 OVERVIEW WITH THE CAR AT THE SPAWN POSITION**
+
+**[ADD IMAGE] TRACK 2 MAP (SLAM) WITH THE PLANNED PATH OVERLAID (RAW DIJKSTRA VS SMOOTHED VS FINAL SHIFTED PATH)**
+
+---
+
+## 🏁 Results
+
+| Metric | Value |
+|---|---|
+| Track | AutoDRIVE **Track 2** (F1TENTH) |
+| Laps completed | **10 / 10** consecutive, **0 collisions** |
+| Best lap | **38.8 s** |
+| Average lap (laps 2–10) | **39.4 s** |
+| Total time (10 laps) | **403.7 s** |
+| Path length | ~37 m (374 waypoints, 0.1 m spacing) |
+| Average speed | ~0.95 m/s |
+
+> Lap 1 is slower (49.2 s) because the car starts from a standstill at the spawn point.
+> Laps 2–10 are flying laps.
+
+### 📋 Run log (final configuration)
+
+Raw output of the controller node for the official 10-lap run
+(file: [`logs/run_10laps_final.txt`](logs/run_10laps_final.txt)):
+
+```text
+[pid_controller_node]: Loop closed: 0 tail point(s) trimmed, 6 bridge point(s) inserted over a gap of 0.75 m in "hermite" mode (bridge curvature 1.51 1/m, tail 1.30 1/m, joint kink 0°). Final path: 374 points.
+[pid_controller_node]: Trajectory loaded from CSV: 374 points (/home/<user>/f1tenth_pid_controller/waypoints/smoothed_path.csv)
+[pid_controller_node]: 🏁 Lap 1 completed | time: 49.200 s
+[pid_controller_node]: 🏁 Lap 2 completed | time: 38.800 s  ⭐ best time
+[pid_controller_node]: 🏁 Lap 3 completed | time: 39.400 s
+[pid_controller_node]: 🏁 Lap 4 completed | time: 39.700 s
+[pid_controller_node]: 🏁 Lap 5 completed | time: 39.100 s
+[pid_controller_node]: 🏁 Lap 6 completed | time: 39.100 s
+[pid_controller_node]: 🏁 Lap 7 completed | time: 39.500 s
+[pid_controller_node]: 🏁 Lap 8 completed | time: 39.500 s
+[pid_controller_node]: 🏁 Lap 9 completed | time: 39.700 s
+[pid_controller_node]: 🏁 Lap 10 completed | time: 39.700 s
+```
+
+### ⚙️ Parameters used for that run
+
+All values below are in [`src/f1tenth_pid_controller/config/pid_params.yaml`](src/f1tenth_pid_controller/config/pid_params.yaml) (the package default).
+
+| Group | Parameter | Value | Original repo | Why it changed |
+|---|---|---|---|---|
+| Steering | `use_pure_pursuit` | `true` | `true` | — |
+| Steering | `min_lookahead_m` | **1.7** | 1.3 | More stable at higher speed in Track 2's S-curves |
+| Steering | `lookahead_speed_gain` | 1.0 | 1.0 | — |
+| Steering | `steering_sign` | 1.0 | 1.0 | Verified on Track 2 |
+| Latency | `latency_compensation` / `max_prediction_sec` | `true` / 0.8 | same | — |
+| Speed profile | `base_speed` | **1.5** m/s | 1.1 | Target on straights |
+| Speed profile | `min_speed` | **0.95** m/s | 0.80 | Target in the tightest corners (main lap-time lever) |
+| Speed profile | `curvature_gain` | **0.5** | 3.0 | Track 2 is ~80 % curves; a high gain pinned the whole lap at `min_speed` |
+| Speed profile | `speed_lookahead_m` | **2.5** m | 1.2 | Start slowing down earlier before a corner |
+| Throttle | `throttle_feedforward_per_mps` | **0.05** | 0.16 | Measured on Track 2 (car is ~3× more sensitive to throttle) |
+| Throttle | `max_throttle` | **0.10** | 0.45 | Hard speed cap ≈ 1.7–2 m/s |
+| Throttle | `min_throttle` | **0.035** | 0.0 | Keeps momentum; prevents the stop-and-go cycle |
+| Throttle | `kp_speed` / `ki_speed` / `kd_speed` | **0.06 / 0 / 0** | 0.25 / 0.02 / 0.02 | Smooth throttle; no integral wind-up at launch |
+| Speed estimate | `speed_window_sec` | **1.0** s | 1.5 | Faster reaction of the speed estimate |
+| Circuit closing | `loop_bridge_mode` | **`hermite`** | `straight` | 0° kink at the start/finish joint on Track 2 |
+
+---
+
+## ✨ What is different from the original repository
+
+| Change | Why |
+|---|---|
+| Track 2 map (`Track2_walled.yaml/.pgm`) + new start/goal in `demo_launch.py` | The original only supports the default AutoDRIVE map |
+| Planner output post-processed with **`scripts/shift_path.py`** | On Track 2 the centre-line passes ~0.25 m from a wall in two places; the script shifts those segments sideways with a smooth taper |
+| **Re-tuned throttle model** (feedforward 0.16 → 0.05) | The Track 2 build accelerates much harder; the original values made the car reach 2 m/s and crash in the first corner |
+| `min_throttle` > 0 and soft speed PID | Removes a "stop → full throttle → coast → stop" oscillation |
+| Curvature-based speed profile re-scaled | With the original gain the target speed was clipped to the minimum on the whole lap |
+| Logs of every tuning step | Full traceability of how each parameter was chosen |
+
+---
+
+## 📂 Repository structure
+
+```text
+.
+├── README.md
+├── logs/                          # Controller logs (lap times) of the tuning runs and the final run
+│   └── run_10laps_final.txt
+├── scripts/
+│   ├── shift_path.py              # NEW: shift path segments away from walls
+│   ├── pick_start_goal.py         # Click start/goal on the inflated map
+│   ├── plot_waypoints.py          # Plot map + waypoints to a PNG
+│   ├── visualize_map.py           # Map with world-coordinate grid
+│   └── collision_lap_monitor.py   # Independent lap / collision monitor
+├── waypoints/
+│   ├── smoothed_path.csv          # FINAL Track 2 path used by the controller (default)
+│   ├── track2_smoothed.csv        # Planner output before shifting
+│   └── smoothed_path_author.csv   # Path of the original repo (default map)
+└── src/
+    ├── f1tenth_global_planner/    # ROS 2 package – mapping, Dijkstra, PCHIP smoothing, TF broadcaster
+    │   ├── launch/demo_launch.py  # Uses the Track 2 map
+    │   └── maps/Track2_walled.{yaml,pgm}
+    └── f1tenth_pid_controller/    # ROS 2 package – Pure Pursuit + speed PID controller
+        └── config/pid_params.yaml # FINAL parameters (lv7)
+```
+
+---
+
+## 🔧 Requirements
+
+| Item | Version / note |
+|---|---|
+| OS | Ubuntu 22.04 |
+| ROS 2 | Humble (`ros-humble-desktop`) |
+| Simulator | AutoDRIVE Simulator **Track 2** build (`Track2_F1Tenth.x86_64`) |
+| ROS 2 bridge | `autodrive_f1tenth` from the [AutoDRIVE devkit](https://github.com/Tinker-Twins/AutoDRIVE), built in `~/autodrive_ws` |
+| Python | `numpy`, `scipy`, `matplotlib`, `pillow`, `pyyaml` |
+
+> If you have never set up AutoDRIVE before, first follow the official AutoDRIVE F1TENTH
+> instructions until you can drive the car with `teleop_keyboard`. This repository assumes the
+> workspace is `~/autodrive_ws` and the bridge package `autodrive_f1tenth` already builds.
+
+---
+
+## 🚀 Installation (copy & paste)
+
+### 1. System dependencies
+
+```bash
+sudo apt update
+sudo apt install -y ros-humble-nav2-map-server ros-humble-nav2-lifecycle-manager \
+  ros-humble-slam-toolbox ros-humble-rviz2 ros-humble-tf2-ros ros-humble-tf2-geometry-msgs \
+  python3-numpy python3-scipy python3-matplotlib python3-pil python3-yaml
+```
+
+### 2. Clone **into `~/f1tenth_pid_controller`**
+
+> ⚠️ Keep the folder name `f1tenth_pid_controller`. The launch files look for the waypoints in
+> `~/f1tenth_pid_controller/waypoints/` — a different folder name means the controller cannot
+> find the path.
+
+```bash
+cd ~
+git clone https://github.com/HungNguyen-1605/AutoDRIVE-F1Tenth-PID-Controller.git f1tenth_pid_controller
+```
+
+### 3. Link the two packages into your AutoDRIVE workspace
+
+```bash
+mkdir -p ~/autodrive_ws/src
+cd ~/autodrive_ws/src
+ln -s ~/f1tenth_pid_controller/src/f1tenth_global_planner f1tenth_global_planner
+ln -s ~/f1tenth_pid_controller/src/f1tenth_pid_controller f1tenth_pid_controller
+```
+
+> ⚠️ If `~/autodrive_ws/src` already contains **another** package called `f1tenth_global_planner`,
+> colcon refuses to build ("Duplicate package names"). Disable the old one with
+> `touch ~/autodrive_ws/src/<old_folder>/COLCON_IGNORE`.
+
+### 4. Build
+
+```bash
+cd ~/autodrive_ws
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install --packages-select f1tenth_global_planner f1tenth_pid_controller
+source install/setup.bash
+echo "source ~/autodrive_ws/install/setup.bash" >> ~/.bashrc
+```
+
+### 5. Check
+
+```bash
+ros2 pkg executables f1tenth_global_planner
+ros2 pkg executables f1tenth_pid_controller
+```
+
+Expected:
+
+```text
+f1tenth_global_planner global_planner_node
+f1tenth_global_planner path_smoother_node
+f1tenth_global_planner sim_tf_broadcaster_node
+f1tenth_pid_controller pid_controller_node
+```
+
+---
+
+## ▶️ Run: 10 autonomous laps
+
+Open **4 terminals**. In every terminal except T1, run first:
+
+```bash
+cd ~/autodrive_ws && source install/setup.bash
+```
+
+**T1 — Simulator**
+
+```bash
+cd ~/Downloads/AutoDRIVE_Linux && ./Track2_F1Tenth.x86_64
+```
+
+> Click **Low Quality** in the simulator menu. Rendering load delays the position messages and is the
+> #1 cause of crashes.
+
+**T2 — ROS 2 bridge**
+
+```bash
+sudo fuser -k 4567/tcp 2>/dev/null
+ros2 launch autodrive_f1tenth simulator_bringup_rviz.launch.py
+```
+
+> You can close the RViz window that opens; it is not needed for driving.
+
+**T3 — Vehicle TF** (`map → f1tenth_1`, built from `/ips` + `/imu`)
+
+```bash
+ros2 run f1tenth_global_planner sim_tf_broadcaster_node
+```
+
+**T4 — Controller (log saved to a time-stamped file)**
+
+```bash
+ros2 launch f1tenth_pid_controller pid_control_launch.py 2>&1 \
+  | grep --line-buffered -v -e TF_OLD_DATA -e buffer_core -e "Possible reasons" \
+  | tee ~/pid_log_$(date +%m%d_%H%M).txt
+```
+
+Finally press **Reset** and then **Autonomous** in the simulator. One line is printed per lap:
+
+```text
+[pid_controller_node]: 🏁 Lap 2 completed | time: 38.800 s  ⭐ best time
+```
+
+After the run (`Ctrl+C` in T4):
+
+```bash
+grep "Lap" $(ls -t ~/pid_log_*.txt | head -1)
+```
+
+### Live tuning while the car is driving
+
+```bash
+ros2 param set /pid_controller_node debug_logging true     # per-cycle telemetry in the log
+ros2 param set /pid_controller_node min_speed 1.0          # corner speed
+ros2 param set /pid_controller_node min_lookahead_m 1.8    # steering stability
+```
+
+`ros2 param set` changes are lost when the node restarts. To keep them, edit `src/f1tenth_pid_controller/config/pid_params.yaml` and rebuild.
+
+### Check that everything is running correctly
+
+```bash
+ros2 topic hz /autodrive/f1tenth_1/ips          # position stream from the simulator
+ros2 run tf2_ros tf2_echo map f1tenth_1         # must print a transform
+ros2 param get /pid_controller_node min_speed   # 0.95 with the final parameters
+```
+
+---
+
+## 🧠 How it works
+
+### 1. Mapping (SLAM Toolbox)
+
+Track 2 was mapped by driving the car manually with `teleop_keyboard` while running SLAM Toolbox, then
+saved with `map_saver_cli`. A short **virtual wall** was drawn on a copy of the map
+(`Track2_walled.pgm`) right behind the start line, so the planner is forced to go around the whole
+circuit instead of taking a shortcut to a goal that is geometrically close to the start.
+The virtual wall only exists in the image, not in the simulator.
+
+**[ADD IMAGE] TRACK 2 SLAM MAP WITH THE VIRTUAL WALL HIGHLIGHTED**
+
+### 2. Global planning — Dijkstra (`global_planner_node`)
+
+- Obstacles are **inflated** by the robot radius (`robot_radius = 0.20 m`).
+- The grid becomes an 8-connected graph searched with **Dijkstra**.
+- A **lane-centering penalty** `5.0 / (distance_to_wall + 0.1)` keeps the path away from walls.
+- `start` is the spawn pose of the car in Track 2 (≈ `x = -0.29, y = -8.22`, heading ≈ 180°) and `goal`
+  is just on the other side of the virtual wall. Both are set in `demo_launch.py`.
+
+### 3. Smoothing — Douglas–Peucker + PCHIP (`path_smoother_node`)
+
+The raw zig-zag grid path is simplified, then interpolated with a **PCHIP spline** (no overshoot in tight
+corners) and re-sampled every **0.1 m**. Output CSV format (4 columns, header required):
+
+```text
+index,x,y,yaw_rad
+0,-0.0080,-7.9910,2.78600
+1,-0.1017,-7.9562,2.77590
+```
+
+> ⚠️ The controller reads `x` from column **2** and `y` from column **3**. A CSV with only `x,y,yaw`
+> is silently mis-read (y becomes x) and the car drives an invalid path.
+
+**[ADD IMAGE] RAW DIJKSTRA PATH VS PCHIP-SMOOTHED PATH ON TRACK 2**
+
+### 4. Path post-processing — `scripts/shift_path.py` (new)
+
+On Track 2 the centred path passes very close to a wall in two places (indices ~125–155 and the S-curve
+~300–340). At higher speed the car drifted into those walls. Instead of slowing down the whole lap, those
+segments are **shifted sideways along the path normal**, with a 1 m cosine taper on both ends so no kink is
+introduced:
+
+```bash
+python3 scripts/shift_path.py waypoints/track2_smoothed.csv waypoints/smoothed_path.csv \
+  125:155:+0.12  300:314:-0.10  328:340:+0.12
+```
+
+`start:end:offset` — offset in metres, **positive = left** in the driving direction.
+
+**[ADD IMAGE] ORIGINAL VS SHIFTED PATH IN THE NARROW SECTION AND THE S-CURVE**
+
+### 5. Controller (`pid_controller_node`)
+
+- **Circuit closing**: the open start→goal path is turned into a loop with a **Hermite bridge**
+  (0° kink at the joint), so the car can lap forever.
+- **Latency compensation**: `/ips` arrives irregularly (gaps up to ~0.8 s), so the pose is projected
+  forward with a bicycle model before computing errors.
+- **Steering — Pure Pursuit**: `delta = atan2(2·L·sin(alpha), Ld)` with `Ld = max(1.7 m, v)`.
+- **Speed target**: `v_target = clip(1.5 / (1 + 0.5·kappa_ahead), 0.95, 1.5)` where `kappa_ahead` is the
+  maximum curvature in the next 2.5 m, so the car slows down *before* a corner.
+- **Throttle**: `throttle = 0.05·v_target + PID(v_target − v_est)`, clipped to `[0.035, 0.10]`.
+- **Safety**: if the TF is older than 1.5 s the car stops (`Stale TF … stopping for safety`); a lap counter
+  uses the first waypoint as the finish line.
+
+---
+
+## 🛠️ Tuning journey (Track 2)
+
+Every row is a real run; the logs are in [`logs/`](logs/).
+
+| Step | Key change | Result | Lesson |
+|---|---|---|---|
+| 0 | Original parameters, CSV with 3 columns | Crash after ~2 m | The CSV must have 4 columns (`index,x,y,yaw_rad`) |
+| 1 | Correct CSV, original throttle | Crash in first corner at 2.2 m/s | Track 2 build is far more throttle-sensitive |
+| 2 | `max_throttle 0.08`, `ki_speed 0` | 1 lap, **99 s** (stop-and-go) | `kp_speed` too high → throttle only 0 or max |
+| 3 | `kp_speed 0.06`, `min_throttle 0.04` | 10 laps, **53 s** ✅ | Smooth speed loop = stable |
+| 4 | Lookahead 1.8, faster | Crash at the S-curve | Long lookahead cuts corners next to wall ends |
+| 5 | `curvature_gain 4.5`, lookahead 1.6 | **39.5 s**, minor drifts | Slowing early for corners works |
+| 6 | Feedforward 0.065, faster straights | Stuck against wall at idx 147 | The path itself was too close to the wall |
+| 7 | `shift_path.py` +12 cm, feedforward 0.05 | 55 s, no contact | Path fix solved the narrow section |
+| 8 | `curvature_gain 0.7` | 47.5 s, very smooth | High gain was pinning speed to the minimum |
+| 9 | `min_speed 0.95`, S-curve shifted | **38.8 s best, 10 laps** ✅ | Corner speed is the main lap-time lever |
+
+**[ADD IMAGE] LAP TIME PER TUNING STEP (BAR CHART)**
+
+---
+
+## 🗺️ Using your own track or path
+
+1. Map the track with SLAM Toolbox and save it (`.yaml` + `.pgm`).
+2. Copy the map into `src/f1tenth_global_planner/maps/` and set `map_yaml_path`, `start_x/y` and
+   `goal_x/y` in `src/f1tenth_global_planner/launch/demo_launch.py`
+   (`python3 scripts/pick_start_goal.py <map.yaml> --radius 0.20` helps you click them).
+3. Rebuild, then generate the path (no simulator needed):
+
+   ```bash
+   cd ~/autodrive_ws && colcon build --packages-select f1tenth_global_planner && source install/setup.bash
+   ros2 launch f1tenth_global_planner demo_launch.py \
+     waypoints_csv_path:=$HOME/f1tenth_pid_controller/waypoints/my_track.csv
+   ```
+
+4. Check it visually:
+
+   ```bash
+   python3 ~/f1tenth_pid_controller/scripts/plot_waypoints.py <map.yaml> \
+     ~/f1tenth_pid_controller/waypoints/my_track.csv ~/f1tenth_pid_controller/waypoints/my_track.csv -o /tmp/path.png
+   ```
+
+5. Run the controller with it:
+
+   ```bash
+   ros2 launch f1tenth_pid_controller pid_control_launch.py \
+     waypoints_csv_path:=$HOME/f1tenth_pid_controller/waypoints/my_track.csv
+   ```
+
+   The startup log must show a small gap and kink, e.g. `gap of 0.75 m ... joint kink 0°`.
+   A kink above 25° means the goal point should be moved.
+
+> ⚠️ Running `demo_launch.py` **without** `waypoints_csv_path:=` overwrites
+> `waypoints/smoothed_path.csv` (the final Track 2 path). Restore it with
+> `git checkout waypoints/smoothed_path.csv`.
+
+### Tuning order that worked
+
+1. Start slow (e.g. `min_speed 0.6`, `base_speed 0.8`, `max_throttle 0.08`) and enable `debug_logging`.
+2. Make the speed **smooth** first (`kp_speed` small, `min_throttle` > 0, no `ki_speed`).
+3. Calibrate the feedforward on a steady section: `throttle_feedforward_per_mps ≈ thr / v_est`.
+4. If the car touches a wall at the same index every lap, **shift the path** there instead of slowing down.
+5. Raise `min_speed` in 0.05 steps; stop when `max |e_y|` exceeds ~0.35 m:
+
+   ```bash
+   awk -F'e_y=' '/idx=/{split($2,a," ");v=a[1]+0;if(v<0)v=-v;if(v>m)m=v} END{print "max |e_y| =",m," m"}' ~/pid_log_*.txt
+   ```
+
+---
+
+## 🔧 Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `No executable found` | Old build or duplicate package | `rm -rf ~/autodrive_ws/build/f1tenth_* ~/autodrive_ws/install/f1tenth_*` and rebuild |
+| `Duplicate package names not supported` | Two `f1tenth_global_planner` in `src/` | `touch <old_folder>/COLCON_IGNORE` |
+| `package not found` | Workspace not sourced | `source ~/autodrive_ws/install/setup.bash` |
+| `Could NOT load the trajectory` | Wrong path or 3-column CSV | Check the path in the log and the 4-column format |
+| `No transform map -> f1tenth_1` | T3 not running / bridge not publishing | Start `sim_tf_broadcaster_node`, check `ros2 topic hz /autodrive/f1tenth_1/ips` |
+| `Stale TF ... stopping for safety` repeatedly | Simulator lagging or frozen | Low Quality mode, close RViz and heavy apps |
+| Car does not move | Autonomous mode off | Press **Autonomous** in the simulator |
+| `Address already in use: 4567` | Old bridge still running | `sudo fuser -k 4567/tcp` |
+| YAML edit has no effect | The node reads the copy in `install/` | `colcon build --packages-select f1tenth_pid_controller` or use `params_file:=` |
+| Log file is empty after `Ctrl+C` | `grep` buffering | Use `grep --line-buffered` (as in the commands above) |
+| Car turns the wrong way | Steering sign | `ros2 param set /pid_controller_node steering_sign -1.0` |
+
+---
+
+## 📌 Known limitations
+
+- `/ips` arrives irregularly (up to ~0.8 s gaps). This, not grip, limits the top speed: at 1.5 m/s the car
+  drives ~1.2 m "blind" during a gap.
+- The car has no active braking (throttle ≥ 0), so it can only slow down by lifting off.
+- The path is a **centre-line** with local shifts, not an optimal racing line. A minimum-curvature racing
+  line is the next step to go significantly faster.
+
+---
+
+## 🙏 Credits
+
+- Original planner + controller: **Shirley Andrea** —
+  [shirleyesquibel53/f1tenth_pid_controller](https://github.com/shirleyesquibel53/f1tenth_pid_controller)
+- Simulator: [AutoDRIVE Ecosystem](https://github.com/Tinker-Twins/AutoDRIVE)
+- Track 2 port, path post-processing, re-tuning and documentation: **Hung Nguyen** ([@HungNguyen-1605](https://github.com/HungNguyen-1605))
