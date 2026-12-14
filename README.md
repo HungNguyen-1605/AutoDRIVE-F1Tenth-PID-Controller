@@ -14,6 +14,7 @@ The car follows a pre-planned racing path with a **Pure Pursuit** steering contr
 ---
 
 ## 🎥 Demo
+ **[Rosbag File:](https://drive.google.com/file/d/1oA7JJCalA60CRJQn6QdqnGlqLIMQYsyl/view?usp=sharing)**
 
 **[10 CONSECUTIVE LAPS ON TRACK 2 WITHOUT COLLISION (FULL RUN + TERMINAL WITH LAP TIMES](https://youtu.be/XzDlDl-6O2I)**
 
@@ -542,7 +543,6 @@ Every row is a real run; the logs are in [`logs/`](logs/).
 - The path is a **centre-line** with local shifts, not an optimal racing line. A minimum-curvature racing
   line is the next step to go significantly faster.
 
-  ## [Rosbag File:](https://drive.google.com/file/d/1oA7JJCalA60CRJQn6QdqnGlqLIMQYsyl/view?usp=sharing) 
 
 ---
 
