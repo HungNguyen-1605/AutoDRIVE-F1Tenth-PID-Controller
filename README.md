@@ -168,6 +168,9 @@ sudo apt install -y ros-humble-nav2-map-server ros-humble-nav2-lifecycle-manager
 mkdir -p ~/autodrive_ws
 cd ~/autodrive_ws
 git clone https://github.com/HungNguyen-1605/AutoDRIVE-F1Tenth-PID-Controller
+
+cd ~
+git clone https://github.com/HungNguyen-1605/AutoDRIVE-F1Tenth-PID-Controller.git f1tenth_pid_controller
 ```
 
 ### 3. Link the two packages into your AutoDRIVE workspace
