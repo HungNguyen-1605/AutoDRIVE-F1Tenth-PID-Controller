@@ -259,16 +259,9 @@ cd ~/Downloads/AutoDRIVE_Linux && ./Track2_F1Tenth.x86_64
 
 **T2 — ROS 2 bridge**
 ```bash
-# 1. Install required Python dependencies
-python3 -m pip install --user gevent-websocket python-socketio
-# 2. Check dependencies
-python3 -c "import socketio; import geventwebsocket; print('All Python dependencies OK')"
-```
-
-```bash
 cd ~/autodrive_ws
 source /opt/ros/humble/setup.bash
-source venv/bin/activate
+colcon build --symlink-install --packages-select autodrive_f1tenth
 source install/setup.bash
 
 ros2 launch autodrive_f1tenth simulator_bringup_rviz.launch.py
@@ -279,7 +272,7 @@ Or you can run Rviz without window:
 ```bash
 cd ~/autodrive_ws
 source /opt/ros/humble/setup.bash
-source venv/bin/activate
+colcon build --symlink-install --packages-select autodrive_f1tenth
 source install/setup.bash
 
 ros2 launch autodrive_f1tenth simulator_bringup_headless.launch.py
