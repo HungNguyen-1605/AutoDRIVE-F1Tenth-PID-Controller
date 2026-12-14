@@ -355,6 +355,7 @@ ros2 topic hz /autodrive/f1tenth_1/ips          # position stream from the simul
 ros2 run tf2_ros tf2_echo map f1tenth_1         # must print a transform
 ros2 param get /pid_controller_node min_speed   # 0.95 with the final parameters
 ```
+<img width="905" height="1041" alt="image" src="https://github.com/user-attachments/assets/819cbe56-233c-4a7e-847b-27f282d7fd1b" />
 
 ---
 
