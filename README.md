@@ -327,7 +327,7 @@ Finally press **Reset** and then **Autonomous** in the simulator. One line is pr
 [pid_controller_node]: 🏁 Lap 2 completed | time: 38.800 s  ⭐ best time
 ```
 
-After the run (`Ctrl+C` in T4): You will see a file was created in home named `pid_log_1215_2130.txt`
+After the run (`Ctrl+C` in T4): You will see a file was created in home, as the picture below show, the txt was named `pid_log_1215_2130.txt`
 
 <img width="400" height="400" alt="image" src="https://github.com/user-attachments/assets/4ea3c9c7-f548-44eb-babd-9045aad12825" />
 
