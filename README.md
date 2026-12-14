@@ -327,8 +327,11 @@ Finally press **Reset** and then **Autonomous** in the simulator. One line is pr
 [pid_controller_node]: 🏁 Lap 2 completed | time: 38.800 s  ⭐ best time
 ```
 
-After the run (`Ctrl+C` in T4):
+After the run (`Ctrl+C` in T4): You will see a file was created in home
 
+<img width="400" height="400" alt="image" src="https://github.com/user-attachments/assets/4ea3c9c7-f548-44eb-babd-9045aad12825" />
+
+Or you can use this command to reveal it
 ```bash
 grep "Lap" $(ls -t ~/pid_log_*.txt | head -1)
 ```
