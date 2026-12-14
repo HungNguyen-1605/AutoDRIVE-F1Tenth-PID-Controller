@@ -168,7 +168,7 @@ sudo apt install -y \
   python3-yaml
 ```
 
-### 2. Python dependencies
+**Python dependencies**
 
 ```bash
 python3 -m pip install --user \
@@ -176,25 +176,10 @@ python3 -m pip install --user \
   python-socketio
 ```
 
-### 3. Verify Python dependencies
+**Verify Python dependencies**
 
 ```bash
 python3 -c "import socketio, geventwebsocket; print('All Python dependencies OK')"
-```
-
-### 4. Build and launch AutoDRIVE
-
-```bash
-cd ~/autodrive_ws
-
-source /opt/ros/humble/setup.bash
-
-colcon build --symlink-install --packages-select autodrive_f1tenth
-
-source install/setup.bash
-
-ros2 launch autodrive_f1tenth simulator_bringup_headless.launch.py
-```
 ```
 
 ### 2. Clone **into `~/f1tenth_pid_controller`**
