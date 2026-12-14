@@ -4,9 +4,9 @@ Generate the final trajectory image: map + raw waypoints (Dijkstra)
 
 Usage:
     python3 plot_waypoints.py \
-        ../src/f1tenth_global_planner/maps/F1tenth_Map_walled.yaml \
-        ~/f1tenth_waypoints/raw_path.csv \
-        ~/f1tenth_waypoints/smoothed_path.csv \
+        src/f1tenth_global_planner/maps/Track2_walled.yaml \
+        waypoints/raw_path.csv \
+        waypoints/smoothed_path.csv \
         -o trajectory_overlay.png
 """
 import argparse

@@ -4,7 +4,7 @@ grid overlaid, to visually pick start/goal points
 in free space.
 
 Usage:
-    python3 visualize_map.py /path/to/F1tenth_Map.yaml
+    python3 visualize_map.py src/f1tenth_global_planner/maps/track2.yaml
 """
 import sys
 
@@ -34,7 +34,7 @@ def load_map(yaml_path):
 
 def main():
     if len(sys.argv) < 2:
-        print("Usage: python3 visualize_map.py /path/to/F1tenth_Map.yaml")
+        print("Usage: python3 visualize_map.py src/f1tenth_global_planner/maps/track2.yaml")
         sys.exit(1)
 
     yaml_path = sys.argv[1]
