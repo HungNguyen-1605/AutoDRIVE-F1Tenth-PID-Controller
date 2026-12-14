@@ -244,10 +244,6 @@ f1tenth_pid_controller pid_controller_node
 ## ▶️ Run: 10 autonomous laps
 
 
-```bash
-cd ~/autodrive_ws && source install/setup.bash
-```
-
 **T1 — Simulator**
 
 ```bash
@@ -281,12 +277,15 @@ ros2 launch autodrive_f1tenth simulator_bringup_headless.launch.py
 **T3 — Vehicle TF** (`map → f1tenth_1`, built from `/ips` + `/imu`)
 
 ```bash
+cd ~/autodrive_ws && source install/setup.bash
 ros2 run f1tenth_global_planner sim_tf_broadcaster_node
 ```
 
 **T4 — Controller (log saved to a time-stamped file)**
 
 ```bash
+cd ~/autodrive_ws && source install/setup.bash
+
 ros2 launch f1tenth_pid_controller pid_control_launch.py 2>&1 \
   | grep --line-buffered -v -e TF_OLD_DATA -e buffer_core -e "Possible reasons" \
   | tee ~/pid_log_$(date +%m%d_%H%M).txt #use to record every topics that are sent to TF (the car in the simulation)
