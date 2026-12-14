@@ -14,7 +14,7 @@ The car follows a pre-planned racing path with a **Pure Pursuit** steering contr
 ---
 
 ## 🎥 Demo
- **[Rosbag File:](https://drive.google.com/file/d/1oA7JJCalA60CRJQn6QdqnGlqLIMQYsyl/view?usp=sharing)**
+ **[ROSBAG FILE](https://drive.google.com/file/d/1oA7JJCalA60CRJQn6QdqnGlqLIMQYsyl/view?usp=sharing)**
 
 **[10 CONSECUTIVE LAPS ON TRACK 2 WITHOUT COLLISION (FULL RUN + TERMINAL WITH LAP TIMES](https://youtu.be/XzDlDl-6O2I)**
 
