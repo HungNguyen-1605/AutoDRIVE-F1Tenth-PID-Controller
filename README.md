@@ -152,10 +152,53 @@ All values below are in [`src/f1tenth_pid_controller/config/pid_params.yaml`](sr
 ### 1. System dependencies
 
 ```bash
+### 1. System dependencies
+
+```bash
+# 1. System dependencies
 sudo apt update
-sudo apt install -y ros-humble-nav2-map-server ros-humble-nav2-lifecycle-manager \
-  ros-humble-slam-toolbox ros-humble-rviz2 ros-humble-tf2-ros ros-humble-tf2-geometry-msgs \
-  python3-numpy python3-scipy python3-matplotlib python3-pil python3-yaml
+
+sudo apt install -y \
+  ros-humble-nav2-map-server \
+  ros-humble-nav2-lifecycle-manager \
+  ros-humble-slam-toolbox \
+  ros-humble-rviz2 \
+  ros-humble-tf2-ros \
+  ros-humble-tf2-geometry-msgs \
+  python3-numpy \
+  python3-scipy \
+  python3-matplotlib \
+  python3-pil \
+  python3-yaml
+```
+
+### 2. Python dependencies
+
+```bash
+python3 -m pip install --user \
+  gevent-websocket \
+  python-socketio
+```
+
+### 3. Verify Python dependencies
+
+```bash
+python3 -c "import socketio, geventwebsocket; print('All Python dependencies OK')"
+```
+
+### 4. Build and launch AutoDRIVE
+
+```bash
+cd ~/autodrive_ws
+
+source /opt/ros/humble/setup.bash
+
+colcon build --symlink-install --packages-select autodrive_f1tenth
+
+source install/setup.bash
+
+ros2 launch autodrive_f1tenth simulator_bringup_headless.launch.py
+```
 ```
 
 ### 2. Clone **into `~/f1tenth_pid_controller`**
@@ -218,7 +261,7 @@ f1tenth_pid_controller pid_controller_node
 [Downloading Simulation including Track2 map](https://drive.google.com/file/d/1QX_q5GzS8syLY7k82pmlw-9jwkeQ-Osg/view?usp=sharing) and extract it in Downloads folder in order to run below commands correctly
 
 ## ▶️ Run: 10 autonomous laps
-Open **4 terminals**. In every terminal except T1, run first:
+
 
 ```bash
 cd ~/autodrive_ws && source install/setup.bash
@@ -234,6 +277,12 @@ cd ~/Downloads/AutoDRIVE_Linux && ./Track2_F1Tenth.x86_64
 > #1 cause of crashes.
 
 **T2 — ROS 2 bridge**
+```bash
+# 1. Install required Python dependencies
+python3 -m pip install --user gevent-websocket python-socketio
+# 2. Check dependencies
+python3 -c "import socketio; import geventwebsocket; print('All Python dependencies OK')"
+```
 
 ```bash
 cd ~/autodrive_ws
