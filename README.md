@@ -152,10 +152,6 @@ All values below are in [`src/f1tenth_pid_controller/config/pid_params.yaml`](sr
 ### 1. System dependencies
 
 ```bash
-### 1. System dependencies
-
-```bash
-# 1. System dependencies
 sudo apt update
 
 sudo apt install -y \
